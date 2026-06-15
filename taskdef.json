@@ -1,0 +1,18 @@
+{
+  "family": "ecs-demo-task",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::940482445849:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "ecs-demo",
+      "image": "940482445849.dkr.ecr.eu-west-1.amazonaws.com/final-year-ecs-app:v1",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 80, "protocol": "tcp" }
+      ]
+    }
+  ]
+}
