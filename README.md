@@ -2,128 +2,242 @@
 
 ## Project Overview
 
-This project implements an automated cloud deployment pipeline for a containerised Python web application using AWS ECS, Docker, Terraform, Amazon ECR, and GitHub Actions.
+This project demonstrates an automated deployment pipeline for a containerised Python Flask application running on **AWS ECS Fargate**.
 
-The aim of the project is to demonstrate how Infrastructure as Code, containerisation, and CI/CD automation can improve deployment reliability, reproducibility, and maintainability.
+The goal was to automate the journey from a code change to a live cloud deployment using **Docker, Terraform, GitHub Actions, Amazon ECR, ECS Fargate, and an Application Load Balancer**.
+
+The project also applies modern cloud practices such as Infrastructure as Code, OIDC authentication, health checks, and automated deployment.
+
+---
+
+## Architecture
+
+![AWS ECS Deployment Architecture](docs/aws-ecs-architecture.png)
+
+### Deployment Flow
+
+```text
+Developer
+    │
+    │ git push
+    ▼
+GitHub Actions
+    │
+    ├── Authenticate to AWS using OIDC
+    ├── Build Docker image
+    ├── Push image to Amazon ECR
+    └── Trigger ECS deployment
+             │
+             ▼
+      AWS ECS Fargate
+             │
+             ▼
+Application Load Balancer
+             │
+             ▼
+          End User
+```
+
+---
 
 ## Technologies Used
 
-- Python / Flask
+- Python
+- Flask
+- Gunicorn
 - Docker
+- Terraform
+- GitHub Actions
 - Amazon ECR
 - Amazon ECS Fargate
 - Application Load Balancer
-- Terraform
-- GitHub Actions
-- OIDC authentication for AWS access
+- AWS IAM
+- OIDC authentication
+- Linux
+
+---
 
 ## Project Structure
 
-    .
-    ├── app/
-    │   ├── app.py
-    │   ├── requirements.txt
-    │   └── README.md
-    ├── infra/
-    │   ├── main.tf
-    │   ├── provider.tf
-    │   └── outputs.tf
-    ├── .github/
-    │   └── workflows/
-    │       └── deploy.yml
-    ├── Dockerfile
-    ├── .dockerignore
-    ├── .gitignore
-    └── README.md
+```text
+.
+├── app/
+│   ├── app.py
+│   ├── requirements.txt
+│   └── README.md
+├── infra/
+│   ├── main.tf
+│   ├── provider.tf
+│   └── outputs.tf
+├── .github/
+│   └── workflows/
+│       └── deploy.yml
+├── docs/
+│   └── aws-ecs-architecture.png
+├── Dockerfile
+├── .dockerignore
+├── .gitignore
+└── README.md
+```
+
+---
+
+## What I Built
+
+- Containerised a Python Flask application with Docker
+- Provisioned AWS infrastructure using Terraform
+- Created an ECS cluster, task definition, and Fargate service
+- Configured Amazon ECR for Docker image storage
+- Added an Application Load Balancer and health checks
+- Built a GitHub Actions CI/CD workflow
+- Used OIDC authentication instead of long-lived AWS credentials
+- Automated deployment after pushes to the `main` branch
+
+---
 
 ## Application
 
-The application is a lightweight Flask web service with two main endpoints:
+The Flask application exposes two endpoints:
 
-    /         Returns a simple JSON message
-    /health   Returns {"status":"ok"} for health-check validation
+```text
+/          Returns a JSON response
+/health    Returns {"status":"ok"}
+```
 
-Example health-check request:
+Example health check:
 
-    curl http://localhost:8080/health
+```bash
+curl http://localhost:8080/health
+```
 
 Expected response:
 
-    {"status":"ok"}
+```json
+{"status":"ok"}
+```
+
+---
 
 ## Running Locally
 
-Install dependencies:
+```bash
+cd app
+pip install -r requirements.txt
+python app.py
+```
 
-    cd app
-    pip install -r requirements.txt
-    python app.py
+Test the application:
 
-Then test the health endpoint:
+```bash
+curl http://localhost:8080/health
+```
 
-    curl http://localhost:8080/health
+---
 
 ## Running with Docker
 
 Build the image:
 
-    docker build -t ecs-demo .
+```bash
+docker build -t ecs-demo .
+```
 
 Run the container:
 
-    docker run --rm -p 8080:8080 ecs-demo
+```bash
+docker run --rm -p 8080:8080 ecs-demo
+```
 
 Test the container:
 
-    curl http://localhost:8080/health
+```bash
+curl http://localhost:8080/health
+```
 
-Expected response:
-
-    {"status":"ok"}
+---
 
 ## Infrastructure
 
-Terraform is used to provision the AWS infrastructure, including:
+Terraform provisions:
 
 - ECS cluster
 - ECS Fargate service
 - Task definition
+- Amazon ECR repository
 - Application Load Balancer
 - Target group
 - Security groups
+- IAM roles
+- Networking resources
 
-To deploy infrastructure:
+Deploy the infrastructure:
 
-    cd infra
-    terraform init
-    terraform validate
-    terraform apply
+```bash
+cd infra
+terraform init
+terraform validate
+terraform plan
+terraform apply
+```
+
+---
 
 ## CI/CD Pipeline
 
-GitHub Actions is used to automate deployment. On push to the `main` branch, the workflow:
+Every push to `main` triggers GitHub Actions.
+
+The workflow:
 
 1. Authenticates to AWS using OIDC
 2. Builds the Docker image
 3. Pushes the image to Amazon ECR
-4. Forces a new ECS deployment
+4. Triggers a new ECS deployment
 
 Workflow file:
 
-    .github/workflows/deploy.yml
+```text
+.github/workflows/deploy.yml
+```
+
+---
 
 ## Deployment Validation
 
-The deployed application can be validated using the Application Load Balancer endpoint:
+The deployed application can be checked through the Application Load Balancer:
 
-    curl http://<alb-dns-name>/health
+```bash
+curl http://<alb-dns-name>/health
+```
 
 Expected response:
 
-    {"status":"ok"}
+```json
+{"status":"ok"}
+```
 
-A successful CI/CD deployment can also be confirmed by changing the application response, pushing the change to GitHub, waiting for the GitHub Actions workflow to complete, and then checking the live ALB endpoint.
+---
 
-## Notes
+## Challenges Solved
 
-Some production-grade improvements, such as HTTPS with ACM, Route53 domain configuration, Terraform remote state, image scanning, and load testing, are identified as future improvements.
+- Docker image architecture mismatch
+- ECS task deployment failures
+- IAM and OIDC permission issues
+- Application Load Balancer 502 and 503 errors
+- Health check failures
+- Port mapping issues
+- Security group configuration
+
+These issues strengthened my understanding of cloud networking, IAM, container deployment, CI/CD, and structured troubleshooting.
+
+---
+
+## Future Improvements
+
+- HTTPS with AWS Certificate Manager
+- Route 53 custom domain
+- Terraform remote state
+- CloudWatch monitoring and alerting
+- Image vulnerability scanning
+- ECS auto scaling
+- Automated rollback
+- Load testing
